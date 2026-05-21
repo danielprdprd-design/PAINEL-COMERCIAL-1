@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Acompanhamento · Comercial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f0f2f6;
+  --surface:#ffffff;
+  --surface2:#f5f7fa;
+  --surface3:#eef1f6;
+  --header:#0d1b2e;
+  --accent:#00c896;
+  --accent2:#0984e3;
+  --purple:#6c5ce7;
+  --amber:#f59e0b;
+  --orange:#e67e22;
+  --red:#e74c3c;
+  --border:#e2e8f0;
+  --border2:#d0d7e3;
+  --text:#1a2332;
+  --text2:#536480;
+  --text3:#9baabb;
+  --manha:#00c896;
+  --tarde:#6c5ce7;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 12px rgba(0,0,0,.04);
+  --shadow-md:0 2px 8px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);
+  --font:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+  --r:12px;--r-sm:8px;
+}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5;}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+@keyframes barGrow{from{width:0!important;}to{}}
+@keyframes spin{to{transform:rotate(360deg);}}
+.fade-up{animation:fadeUp .35s ease both;}
+.d1{animation-delay:.05s;}.d2{animation-delay:.1s;}.d3{animation-delay:.15s;}.d4{animation-delay:.2s;}
+
+/* HEADER */
+.header{
+  background:linear-gradient(135deg,var(--header) 0%,#162032 100%);
+  padding:0 32px;height:64px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:200;
+  box-shadow:0 2px 20px rgba(0,0,0,.25);
+}
+.header-left{display:flex;align-items:center;gap:14px;}
+.logo{width:38px;height:38px;background:linear-gradient(135deg,var(--accent),#00a87a);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff;box-shadow:0 2px 10px rgba(0,200,150,.3);flex-shrink:0;}
+.h-title{font-size:16px;font-weight:700;color:#fff;letter-spacing:-.02em;}
+.h-sub{font-size:10px;color:rgba(255,255,255,.4);margin-top:1px;letter-spacing:.1em;text-transform:uppercase;}
+.h-right{display:flex;align-items:center;gap:18px;}
+.h-status{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.5);}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(0,200,150,.6);animation:pulse 2s ease infinite;}
+.h-date{font-size:12px;color:rgba(255,255,255,.3);font-family:var(--mono);}
+
+/* CONTROLS */
+.controls{background:var(--surface);border-bottom:1px solid var(--border);padding:18px 32px;box-shadow:0 2px 8px rgba(0,0,0,.04);}
+.ctrl-row{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;}
+.ctrl-grp{display:flex;flex-direction:column;gap:5px;}
+.ctrl-lbl{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;}
+.dr,.tr{display:flex;align-items:center;gap:7px;}
+.di,.ti{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:7px 12px;font-size:13px;font-family:var(--mono);color:var(--text);cursor:pointer;transition:border-color .15s;}
+.di:hover,.ti:hover,.di:focus-within,.ti:focus-within{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(9,132,227,.1);}
+.di input[type=date],.ti input[type=time]{border:none;background:transparent;font-size:13px;font-family:var(--mono);color:var(--text);outline:none;cursor:pointer;padding:0;width:auto;}
+.di input[type=date]::-webkit-calendar-picker-indicator,.ti input[type=time]::-webkit-calendar-picker-indicator{opacity:0;position:absolute;width:100%;height:100%;cursor:pointer;}
+.di,.ti{position:relative;}
+.sep{color:var(--text3);font-size:11px;font-weight:600;}
+.ctrl-div{width:1px;height:40px;background:var(--border);align-self:flex-end;margin:0 2px;}
+.ctrl-actions{display:flex;gap:8px;align-self:flex-end;}
+.btn{padding:9px 20px;border-radius:var(--r-sm);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .15s;border:none;letter-spacing:.01em;}
+.btn-primary{background:var(--header);color:#fff;box-shadow:0 2px 8px rgba(13,27,46,.2);}
+.btn-primary:hover{background:#1a2f4a;transform:translateY(-1px);}
+.btn-outline{background:transparent;color:var(--red);border:1.5px solid var(--red)!important;}
+.btn-outline:hover{background:#fdecea;}
+
+/* UPLOAD SECTION */
+.upload-section{background:var(--surface);border-bottom:1px solid var(--border);padding:20px 32px;}
+.upload-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;}
+.upload-card{
+  border:1.5px solid var(--border);border-radius:var(--r);padding:14px 15px;
+  cursor:pointer;transition:all .2s;position:relative;background:var(--surface);
+}
+.upload-card:hover{border-color:var(--border2);box-shadow:var(--shadow);}
+.upload-card.has-file{border-color:currentColor;background:color-mix(in srgb,currentColor 5%,white);}
+.upload-card.dragging{border-style:dashed;opacity:.7;}
+.uc-header{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;}
+.uc-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+.uc-title{font-size:13px;font-weight:700;color:var(--text);line-height:1.3;}
+.uc-desc{font-size:11px;color:var(--text3);margin-bottom:10px;line-height:1.4;}
+.uc-file{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 9px;border-radius:6px;
+  font-size:11px;font-weight:600;font-family:var(--mono);
+  background:color-mix(in srgb,currentColor 10%,white);
+  color:currentColor;
+  min-height:30px;
+  word-break:break-all;line-height:1.3;
+}
+.uc-file.empty{background:var(--surface2);color:var(--text3);font-weight:400;font-family:var(--font);border:1px dashed var(--border2);}
+.uc-remove{
+  position:absolute;top:8px;right:8px;
+  width:18px;height:18px;border-radius:50%;
+  background:rgba(0,0,0,.12);color:#fff;
+  border:none;cursor:pointer;font-size:11px;
+  display:none;align-items:center;justify-content:center;
+  line-height:1;
+}
+.upload-card.has-file .uc-remove{display:flex;}
+input[type=file]{display:none;}
+
+/* TURNO BAR */
+.turno-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 32px;display:flex;align-items:center;gap:14px;font-size:12px;}
+.tb-lbl{color:var(--text2);font-weight:600;}
+.t-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 13px;border-radius:999px;font-size:11px;font-weight:700;}
+.pill-m{background:#e0faf3;color:#007d5e;}
+.pill-t{background:#ede9fd;color:#4e3fc8;}
+.tb-note{font-size:11px;color:var(--text3);margin-left:auto;}
+
+/* CANAL TABS */
+.canal-nav{padding:0 32px;display:flex;gap:2px;background:var(--bg);border-bottom:1px solid var(--border);margin-top:16px;}
+.canal-btn{
+  background:transparent;border:none;
+  border-bottom:3px solid transparent;
+  padding:12px 22px;font-size:13px;font-weight:700;
+  cursor:pointer;color:var(--text3);font-family:var(--font);
+  transition:all .2s;display:flex;align-items:center;gap:8px;
+  position:relative;bottom:-1px;
+}
+.canal-btn:hover{color:var(--text2);}
+.canal-btn.active{color:var(--text);}
+.canal-btn.active.v1{color:var(--accent2);border-bottom-color:var(--accent2);}
+.canal-btn.active.v2{color:var(--purple);border-bottom-color:var(--purple);}
+.canal-btn.active.face{color:var(--orange);border-bottom-color:var(--orange);}
+.canal-btn.active.aband{color:#f59e0b;border-bottom-color:#f59e0b;}
+.canal-btn.active.form{color:#00b894;border-bottom-color:#00b894;}
+.c-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+/* MAIN */
+.main{padding:24px 32px 48px;}
+.canal-panel{display:none;}
+.canal-panel.active{display:block;animation:fadeUp .3s ease;}
+
+/* SEC HEADER */
+.sec-hdr{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:20px;}
+.sec-line{width:4px;height:22px;border-radius:2px;flex-shrink:0;}
+.sec-ttl{font-size:16px;font-weight:700;letter-spacing:-.02em;}
+.sec-badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--surface3);color:var(--text3);}
+.sec-meta{margin-left:auto;font-size:11px;color:var(--text3);font-family:var(--mono);}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.kpi-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:18px 20px;position:relative;overflow:hidden;
+  box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;
+}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi-card.cb::before{background:var(--accent2);}
+.kpi-card.cg::before{background:var(--accent);}
+.kpi-card.ca::before{background:var(--amber);}
+.kpi-card.cp::before{background:var(--purple);}
+.kpi-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;}
+.kpi-ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.kpi-ico.cb{background:#e8f4fd;}.kpi-ico.cg{background:#e0faf3;}.kpi-ico.ca{background:#fef6e4;}.kpi-ico.cp{background:#ede9fd;}
+.kpi-val{font-size:28px;font-weight:700;color:var(--text);font-family:var(--mono);letter-spacing:-.03em;line-height:1;}
+.kpi-lbl{font-size:12px;color:var(--text2);margin-top:6px;font-weight:500;}
+.kpi-prev{font-size:11px;color:var(--text3);margin-top:4px;font-family:var(--mono);}
+.delta{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;}
+.du{background:#e0faf3;color:#007d5e;}.dd{background:#fdecea;color:#c0392b;}.dn{background:var(--surface3);color:var(--text3);}
+
+/* TURNO CARDS */
+.t-sec-ttl{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;}
+.turno-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.turno-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;box-shadow:var(--shadow);}
+.t-head{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+.tp{font-size:12px;font-weight:700;padding:5px 14px;border-radius:999px;display:flex;align-items:center;gap:6px;}
+.tp-m{background:#e0faf3;color:#007d5e;}.tp-t{background:#ede9fd;color:#4e3fc8;}
+.t-dot-m{background:var(--manha);}.t-dot-t{background:var(--tarde);}
+.t-tdot{width:7px;height:7px;border-radius:50%;}
+.t-time{font-size:11px;color:var(--text3);font-family:var(--mono);}
+.t-mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
+.t-mini{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 13px;}
+.t-mini-lbl{font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+.t-mini-val{font-size:18px;font-weight:700;color:var(--text);font-family:var(--mono);line-height:1;}
+.t-mini-sub{font-size:10px;margin-top:4px;}
+.bar-lbl{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;}
+.bar-cmp{display:flex;flex-direction:column;gap:8px;}
+.bar-row{display:flex;align-items:center;gap:10px;}
+.bar-per{font-size:11px;color:var(--text2);width:55px;flex-shrink:0;text-align:right;font-family:var(--mono);font-weight:500;}
+.bar-track{flex:1;background:var(--surface3);border-radius:4px;height:9px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;animation:barGrow .6s ease both;}
+.bar-num{font-size:11px;font-family:var(--mono);color:var(--text);width:42px;text-align:right;font-weight:600;}
+
+/* TABLE */
+.tbl-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);margin-bottom:8px;}
+.tbl-hdr{padding:15px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.tbl-ttl{font-size:13px;font-weight:700;color:var(--text);}
+.tbl-sub{font-size:11px;color:var(--text3);margin-left:auto;}
+table.dt{width:100%;border-collapse:collapse;font-size:12px;}
+table.dt thead tr{background:var(--surface2);}
+table.dt th{padding:10px 16px;text-align:left;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--border);white-space:nowrap;}
+table.dt td{padding:11px 16px;border-bottom:1px solid var(--border);color:var(--text);}
+table.dt tr:last-child td{border-bottom:none;}
+table.dt .gr td{background:var(--surface2);font-weight:700;font-size:12px;color:var(--text2);}
+table.dt .sr td{padding-left:28px;}
+.num{font-family:var(--mono);}
+
+/* FOOTER */
+.footer{text-align:center;padding:16px;font-size:11px;color:var(--text3);border-top:1px solid var(--border);background:var(--surface);}
+
+/* RESPONSIVE */
+@media(max-width:1200px){.upload-grid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:900px){.kpi-grid{grid-template-columns:1fr 1fr;}.upload-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:640px){
+  .header,.controls,.upload-section,.turno-bar,.canal-nav,.main{padding-left:16px;padding-right:16px;}
+  .turno-grid{grid-template-columns:1fr;}
+  .kpi-grid{grid-template-columns:1fr 1fr;}
+  .upload-grid{grid-template-columns:1fr;}
+  .h-date{display:none;}
+  .ctrl-row{gap:10px;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo">V</div>
+    <div>
+      <div class="h-title">Painel de Acompanhamento</div>
+      <div class="h-sub">Comercial · Google LP1 · Facebook · Manhã × Tarde</div>
+    </div>
+  </div>
+  <div class="h-right">
+    <div class="h-status"><span class="status-dot"></span>Dados carregados</div>
+    <div class="h-date" id="hdate"></div>
+  </div>
+</header>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <div class="ctrl-row">
+    <div class="ctrl-grp">
+      <div class="ctrl-lbl">Período atual</div>
+      <div class="dr">
+        <label class="di"><span>📅</span><input type="date" id="cur-start" value="2026-04-01"></label>
+        <span class="sep">→</span>
+        <label class="di"><span>📅</span><input type="date" id="cur-end" value="2026-04-27"></label>
+      </div>
+    </div>
+    <div class="ctrl-grp">
+      <div class="ctrl-lbl">Comparado com</div>
+      <div class="dr">
+        <label class="di"><span>📅</span><input type="date" id="cmp-start" value="2026-03-01"></label>
+        <span class="sep">→</span>
+        <label class="di"><span>📅</span><input type="date" id="cmp-end" value="2026-03-27"></label>
+      </div>
+    </div>
+    <div class="ctrl-div"></div>
+    <div class="ctrl-grp">
+      <div class="ctrl-lbl">Turno Manhã</div>
+      <div class="tr">
+        <label class="ti"><span>⏰</span><input type="time" id="manha-start" value="06:00"></label>
+        <span class="sep">→</span>
+        <label class="ti"><span>⏰</span><input type="time" id="manha-end" value="14:30"></label>
+      </div>
+    </div>
+    <div class="ctrl-grp">
+      <div class="ctrl-lbl">Turno Tarde</div>
+      <div class="tr">
+        <label class="ti"><span>⏰</span><input type="time" id="tarde-start" value="14:31"></label>
+        <span class="sep">→</span>
+        <label class="ti"><span>⏰</span><input type="time" id="tarde-end" value="23:00"></label>
+      </div>
+    </div>
+    <div class="ctrl-div"></div>
+    <div class="ctrl-actions">
+      <button class="btn btn-primary" onclick="applyFilters()">Atualizar análise</button>
+      <button class="btn btn-outline" onclick="resetFilters()">Limpar bases</button>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD SECTION -->
+<div class="upload-section">
+  <div class="upload-grid">
+
+    <!-- V1 Google LP1 -->
+    <div class="upload-card" id="uc-v1" style="color:#0984e3;" onclick="triggerUpload('v1')" ondragover="onDrag(event,this)" ondragleave="offDrag(this)" ondrop="onDrop(event,'v1',this)">
+      <input type="file" id="fi-v1" accept=".xlsx,.csv" onchange="handleFile('v1',this)">
+      <button class="uc-remove" onclick="removeFile(event,'v1')">✕</button>
+      <div class="uc-header">
+        <span class="uc-icon">📞</span>
+        <span class="uc-title">V1 Google LP1</span>
+      </div>
+      <div class="uc-desc">Relatório do canal V1 — atendimentos Google (xlsx)</div>
+      <div class="uc-file empty" id="uf-v1">Clique ou arraste o arquivo aqui</div>
+    </div>
+
+    <!-- V2 Google LP1 -->
+    <div class="upload-card" id="uc-v2" style="color:#6c5ce7;" onclick="triggerUpload('v2')" ondragover="onDrag(event,this)" ondragleave="offDrag(this)" ondrop="onDrop(event,'v2',this)">
+      <input type="file" id="fi-v2" accept=".xlsx,.csv" onchange="handleFile('v2',this)">
+      <button class="uc-remove" onclick="removeFile(event,'v2')">✕</button>
+      <div class="uc-header">
+        <span class="uc-icon">📋</span>
+        <span class="uc-title">V2 Google LP1</span>
+      </div>
+      <div class="uc-desc">Relatório do canal V2 — atendimentos Google (xlsx)</div>
+      <div class="uc-file empty" id="uf-v2">Clique ou arraste o arquivo aqui</div>
+    </div>
+
+    <!-- Facebook -->
+    <div class="upload-card" id="uc-face" style="color:#e67e22;" onclick="triggerUpload('face')" ondragover="onDrag(event,this)" ondragleave="offDrag(this)" ondrop="onDrop(event,'face',this)">
+      <input type="file" id="fi-face" accept=".xlsx,.csv" onchange="handleFile('face',this)">
+      <button class="uc-remove" onclick="removeFile(event,'face')">✕</button>
+      <div class="uc-header">
+        <span class="uc-icon">✅</span>
+        <span class="uc-title">Facebook</span>
+      </div>
+      <div class="uc-desc">Relatório do canal Facebook — atendimentos Meta (xlsx)</div>
+      <div class="uc-file empty" id="uf-face">Clique ou arraste o arquivo aqui</div>
+    </div>
+
+    <!-- Formulários Contratações (extra, visual only) -->
+    <div class="upload-card" id="uc-form" style="color:#f59e0b;" onclick="triggerUpload('form')" ondragover="onDrag(event,this)" ondragleave="offDrag(this)" ondrop="onDrop(event,'form',this)">
+      <input type="file" id="fi-form" accept=".xlsx,.csv" onchange="handleFile('form',this)">
+      <button class="uc-remove" onclick="removeFile(event,'form')">✕</button>
+      <div class="uc-header">
+        <span class="uc-icon">⚠️</span>
+        <span class="uc-title">Formulários · Contratações</span>
+      </div>
+      <div class="uc-desc">Clientes que finalizaram o formulário (csv)</div>
+      <div class="uc-file empty" id="uf-form">Clique ou arraste o arquivo aqui</div>
+    </div>
+
+    <!-- Formulários Abandonados -->
+    <div class="upload-card" id="uc-aband" style="color:#f59e0b;" onclick="triggerUpload('aband')" ondragover="onDrag(event,this)" ondragleave="offDrag(this)" ondrop="onDrop(event,'aband',this)">
+      <input type="file" id="fi-aband" accept=".xlsx,.csv" onchange="handleFile('aband',this)">
+      <button class="uc-remove" onclick="removeFile(event,'aband')">✕</button>
+      <div class="uc-header">
+        <span class="uc-icon">⚠️</span>
+        <span class="uc-title">Formulários · Abandonados</span>
+      </div>
+      <div class="uc-desc">Formulários iniciados sem finalização (csv)</div>
+      <div class="uc-file empty" id="uf-aband">Clique ou arraste o arquivo aqui</div>
+    </div>
+
+    <!-- CRM Vendas -->
+    <div class="upload-card" id="uc-crm" style="color:#e74c3c;" onclick="triggerUpload('crm')" ondragover="onDrag(event,this)" ondragleave="offDrag(this)" ondrop="onDrop(event,'crm',this)">
+      <input type="file" id="fi-crm" accept=".xlsx,.csv" onchange="handleFile('crm',this)">
+      <button class="uc-remove" onclick="removeFile(event,'crm')">✕</button>
+      <div class="uc-header">
+        <span class="uc-icon">🔥</span>
+        <span class="uc-title">CRM · Vendas</span>
+      </div>
+      <div class="uc-desc">Vendas efetivadas no CRM (csv)</div>
+      <div class="uc-file empty" id="uf-crm">Clique ou arraste o arquivo aqui</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TURNO BAR -->
+<div class="turno-bar">
+  <span class="tb-lbl">Resumo de turnos:</span>
+  <span class="t-pill pill-m" id="tb-manha">☀ Manhã 06:00–14:30</span>
+  <span class="t-pill pill-t" id="tb-tarde">🌙 Tarde 14:31–23:00</span>
+  <span class="tb-note">Fora destes intervalos: contado como "Outros horários"</span>
+</div>
+
+<!-- CANAL TABS -->
+<div class="canal-nav">
+  <button class="canal-btn active v1" onclick="switchCanal('v1',this)">
+    <span class="c-dot" style="background:var(--accent2);"></span>V1 Google LP1
+  </button>
+  <button class="canal-btn v2" onclick="switchCanal('v2',this)">
+    <span class="c-dot" style="background:var(--purple);"></span>V2 Google LP1
+  </button>
+  <button class="canal-btn face" onclick="switchCanal('face',this)">
+    <span class="c-dot" style="background:var(--orange);"></span>Facebook
+  </button>
+  <button class="canal-btn aband" onclick="switchCanal('aband',this)">
+    <span class="c-dot" style="background:#f59e0b;"></span>Formulários Abandonados
+  </button>
+  <button class="canal-btn form" onclick="switchCanal('form',this)">
+    <span class="c-dot" style="background:#00b894;"></span>Formulários Contratações
+  </button>
+</div>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- V1 -->
+  <div id="panel-v1" class="canal-panel active">
+    <div class="sec-hdr fade-up">
+      <div class="sec-line" style="background:#0984e3;"></div>
+      <div class="sec-ttl">Indicadores — V1 Google LP1</div>
+      <span class="sec-badge">Google Ads</span>
+      <span class="sec-meta">01–27 de cada mês</span>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card cb fade-up d1"><div class="kpi-top"><div class="kpi-ico cb">📥</div><span class="delta dd">↓ -0,7%</span></div><div class="kpi-val">2.882</div><div class="kpi-lbl">Leads · Abril</div><div class="kpi-prev">Março: 2.902 leads</div></div>
+      <div class="kpi-card cg fade-up d2"><div class="kpi-top"><div class="kpi-ico cg">✅</div><span class="delta dd">↓ -71,2%</span></div><div class="kpi-val">30</div><div class="kpi-lbl">Vendas · Abril</div><div class="kpi-prev">Março: 104 vendas</div></div>
+      <div class="kpi-card ca fade-up d3"><div class="kpi-top"><div class="kpi-ico ca">📊</div><span class="delta dd">↓ -71,0%</span></div><div class="kpi-val">1,04%</div><div class="kpi-lbl">Conversão · Abril</div><div class="kpi-prev">Março: 3,59%</div></div>
+      <div class="kpi-card cp fade-up d4"><div class="kpi-top"><div class="kpi-ico cp">🏆</div><span class="delta dn">— —</span></div><div class="kpi-val">Tarde</div><div class="kpi-lbl">Melhor turno · Abril</div><div class="kpi-prev">25 vendas no turno</div></div>
+    </div>
+    <div class="t-sec-ttl">Análise por turno</div>
+    <div class="turno-grid" id="v1-turnos"></div>
+    <div class="tbl-card"><div class="tbl-hdr"><span>📋</span><span class="tbl-ttl">Tabela comparativa · V1 Google LP1</span><span class="tbl-sub">Mar 01–27 × Abr 01–27</span></div><table class="dt" id="v1-table"></table></div>
+  </div>
+
+  <!-- V2 -->
+  <div id="panel-v2" class="canal-panel">
+    <div class="sec-hdr">
+      <div class="sec-line" style="background:#6c5ce7;"></div>
+      <div class="sec-ttl">Indicadores — V2 Google LP1</div>
+      <span class="sec-badge">Google Ads</span>
+      <span class="sec-meta">01–27 de cada mês</span>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card cb fade-up d1"><div class="kpi-top"><div class="kpi-ico cb">📥</div><span class="delta dd">↓ -57,1%</span></div><div class="kpi-val">663</div><div class="kpi-lbl">Leads · Abril</div><div class="kpi-prev">Março: 1.547 leads</div></div>
+      <div class="kpi-card cg fade-up d2"><div class="kpi-top"><div class="kpi-ico cg">✅</div><span class="delta dd">↓ -100%</span></div><div class="kpi-val">0</div><div class="kpi-lbl">Vendas · Abril</div><div class="kpi-prev">Março: 2 vendas</div></div>
+      <div class="kpi-card ca fade-up d3"><div class="kpi-top"><div class="kpi-ico ca">📊</div><span class="delta dd">↓ -100%</span></div><div class="kpi-val">0,00%</div><div class="kpi-lbl">Conversão · Abril</div><div class="kpi-prev">Março: 0,13%</div></div>
+      <div class="kpi-card cp fade-up d4"><div class="kpi-top"><div class="kpi-ico cp">⚠️</div><span class="delta dd">↓ Crítico</span></div><div class="kpi-val">—</div><div class="kpi-lbl">Melhor turno · Abril</div><div class="kpi-prev">Sem vendas no período</div></div>
+    </div>
+    <div class="t-sec-ttl">Análise por turno</div>
+    <div class="turno-grid" id="v2-turnos"></div>
+    <div class="tbl-card"><div class="tbl-hdr"><span>📋</span><span class="tbl-ttl">Tabela comparativa · V2 Google LP1</span><span class="tbl-sub">Mar 01–27 × Abr 01–27</span></div><table class="dt" id="v2-table"></table></div>
+  </div>
+
+  <!-- FACEBOOK -->
+  <div id="panel-face" class="canal-panel">
+    <div class="sec-hdr">
+      <div class="sec-line" style="background:#e67e22;"></div>
+      <div class="sec-ttl">Indicadores — Facebook</div>
+      <span class="sec-badge">Meta Ads</span>
+      <span class="sec-meta">01–27 de cada mês</span>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card cb fade-up d1"><div class="kpi-top"><div class="kpi-ico cb">📥</div><span class="delta du">↑ +58,1%</span></div><div class="kpi-val">893</div><div class="kpi-lbl">Leads · Abril</div><div class="kpi-prev">Março: 565 leads</div></div>
+      <div class="kpi-card cg fade-up d2"><div class="kpi-top"><div class="kpi-ico cg">✅</div><span class="delta dd">↓ -25,0%</span></div><div class="kpi-val">3</div><div class="kpi-lbl">Vendas · Abril</div><div class="kpi-prev">Março: 4 vendas</div></div>
+      <div class="kpi-card ca fade-up d3"><div class="kpi-top"><div class="kpi-ico ca">📊</div><span class="delta dd">↓ -52,4%</span></div><div class="kpi-val">0,34%</div><div class="kpi-lbl">Conversão · Abril</div><div class="kpi-prev">Março: 0,71%</div></div>
+      <div class="kpi-card cp fade-up d4"><div class="kpi-top"><div class="kpi-ico cp">🏆</div><span class="delta dn">— —</span></div><div class="kpi-val">Tarde</div><div class="kpi-lbl">Melhor turno · Abril</div><div class="kpi-prev">2 vendas no turno</div></div>
+    </div>
+    <div class="t-sec-ttl">Análise por turno</div>
+    <div class="turno-grid" id="face-turnos"></div>
+    <div class="tbl-card"><div class="tbl-hdr"><span>📋</span><span class="tbl-ttl">Tabela comparativa · Facebook</span><span class="tbl-sub">Mar 01–27 × Abr 01–27</span></div><table class="dt" id="face-table"></table></div>
+  </div>
+
+  <!-- FORMULÁRIOS ABANDONADOS -->
+  <div id="panel-aband" class="canal-panel">
+    <div class="sec-hdr">
+      <div class="sec-line" style="background:#f59e0b;"></div>
+      <div class="sec-ttl">Indicadores — Formulários Abandonados</div>
+      <span class="sec-badge">Abandono de funil</span>
+      <span class="sec-meta">01–27 de cada mês</span>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card cb fade-up d1">
+        <div class="kpi-top"><div class="kpi-ico cb">📋</div><span class="delta dn" id="ab-delta-total">— —</span></div>
+        <div class="kpi-val" id="ab-total-apr">—</div>
+        <div class="kpi-lbl" id="ab-lbl-total">Abandonados · Período atual</div>
+        <div class="kpi-prev" id="ab-total-mar">Carregue o arquivo CSV</div>
+      </div>
+      <div class="kpi-card ca fade-up d2">
+        <div class="kpi-top"><div class="kpi-ico ca">📊</div><span class="delta dn" id="ab-taxa-delta">— —</span></div>
+        <div class="kpi-val" id="ab-taxa-apr">—</div>
+        <div class="kpi-lbl">Taxa de abandono</div>
+        <div class="kpi-prev" id="ab-taxa-mar">Anterior: —</div>
+      </div>
+      <div class="kpi-card cg fade-up d3">
+        <div class="kpi-top"><div class="kpi-ico cg">✅</div><span class="delta dn" id="ab-rec-delta">— —</span></div>
+        <div class="kpi-val" id="ab-rec-apr">—</div>
+        <div class="kpi-lbl">Contratos gerados</div>
+        <div class="kpi-prev" id="ab-rec-mar">Anterior: —</div>
+      </div>
+      <div class="kpi-card cp fade-up d4">
+        <div class="kpi-top"><div class="kpi-ico cp">🕐</div><span class="delta dn" id="ab-best-delta">— —</span></div>
+        <div class="kpi-val" id="ab-best">—</div>
+        <div class="kpi-lbl">Maior volume por turno</div>
+        <div class="kpi-prev" id="ab-best-sub">Carregue o arquivo</div>
+      </div>
+    </div>
+    <div id="aband-upload-prompt" style="background:var(--surface);border:1.5px dashed var(--border2);border-radius:var(--r);padding:48px;text-align:center;margin-bottom:20px;">
+      <div style="font-size:36px;margin-bottom:14px;">📂</div>
+      <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Nenhum arquivo carregado</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:20px;">Faça upload do arquivo <strong>ABANDONADAS.csv</strong> no card acima para ver a análise completa por turno e período.</div>
+      <button class="btn btn-primary" onclick="triggerUpload('aband')">📂 Selecionar arquivo</button>
+    </div>
+    <div id="aband-content" style="display:none;">
+      <div class="t-sec-ttl">Análise por turno</div>
+      <div class="turno-grid" id="aband-turnos"></div>
+      <div class="tbl-card">
+        <div class="tbl-hdr"><span>📋</span><span class="tbl-ttl">Tabela comparativa · Formulários Abandonados</span><span class="tbl-sub" id="aband-tbl-sub">—</span></div>
+        <div id="aband-tbl-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORMULÁRIOS CONTRATAÇÕES -->
+  <div id="panel-form" class="canal-panel">
+    <div class="sec-hdr">
+      <div class="sec-line" style="background:#00b894;"></div>
+      <div class="sec-ttl">Indicadores — Formulários Contratações</div>
+      <span class="sec-badge">Funil de vendas</span>
+      <span class="sec-meta">01–27 de cada mês</span>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card cb fade-up d1">
+        <div class="kpi-top"><div class="kpi-ico cb">📋</div><span class="delta dn" id="fm-delta-total">— —</span></div>
+        <div class="kpi-val" id="fm-total-apr">—</div>
+        <div class="kpi-lbl">Total formulários · Atual</div>
+        <div class="kpi-prev" id="fm-total-mar">Carregue o arquivo CSV</div>
+      </div>
+      <div class="kpi-card cg fade-up d2">
+        <div class="kpi-top"><div class="kpi-ico cg">✅</div><span class="delta dn" id="fm-cont-delta">— —</span></div>
+        <div class="kpi-val" id="fm-cont-apr">—</div>
+        <div class="kpi-lbl">Contratos gerados · Atual</div>
+        <div class="kpi-prev" id="fm-cont-mar">Anterior: —</div>
+      </div>
+      <div class="kpi-card ca fade-up d3">
+        <div class="kpi-top"><div class="kpi-ico ca">📊</div><span class="delta dn" id="fm-taxa-delta">— —</span></div>
+        <div class="kpi-val" id="fm-taxa-apr">—</div>
+        <div class="kpi-lbl">Taxa de conversão · Atual</div>
+        <div class="kpi-prev" id="fm-taxa-mar">Anterior: —</div>
+      </div>
+      <div class="kpi-card cp fade-up d4">
+        <div class="kpi-top"><div class="kpi-ico cp">🏆</div><span class="delta dn" id="fm-best-delta">— —</span></div>
+        <div class="kpi-val" id="fm-best">—</div>
+        <div class="kpi-lbl">Melhor turno · Atual</div>
+        <div class="kpi-prev" id="fm-best-sub">Carregue o arquivo</div>
+      </div>
+    </div>
+    <div id="form-upload-prompt" style="background:var(--surface);border:1.5px dashed var(--border2);border-radius:var(--r);padding:48px;text-align:center;margin-bottom:20px;">
+      <div style="font-size:36px;margin-bottom:14px;">📂</div>
+      <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Nenhum arquivo carregado</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:20px;">Faça upload do arquivo <strong>contratacoes.csv</strong> no card acima para ver a análise completa por turno e período.</div>
+      <button class="btn btn-primary" onclick="triggerUpload('form')">📂 Selecionar arquivo</button>
+    </div>
+    <div id="form-content" style="display:none;">
+      <div class="t-sec-ttl">Análise por turno</div>
+      <div class="turno-grid" id="form-turnos"></div>
+      <div class="tbl-card">
+        <div class="tbl-hdr"><span>📋</span><span class="tbl-ttl">Tabela comparativa · Formulários Contratações</span><span class="tbl-sub" id="form-tbl-sub">—</span></div>
+        <div id="form-tbl-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  Painel de Acompanhamento Comercial · Dados extraídos dos relatórios · Período de referência: dias 01–27 de cada mês
+</footer>
+
+<script>
+/* ── DATA ── */
+const DATA = {
+  v1:   { name:'V1 Google LP1', color:'#0984e3', mar:{tL:2902,tV:104,mL:1631,mV:73,dL:1249,dV:31}, apr:{tL:2882,tV:30,mL:1547,mV:5,dL:1305,dV:25} },
+  v2:   { name:'V2 Google LP1', color:'#6c5ce7', mar:{tL:1547,tV:2,mL:814,mV:2,dL:704,dV:0},       apr:{tL:663,tV:0,mL:387,mV:0,dL:272,dV:0} },
+  face: { name:'Facebook',      color:'#e67e22', mar:{tL:565,tV:4,mL:235,mV:0,dL:283,dV:4},         apr:{tL:893,tV:3,mL:463,mV:1,dL:371,dV:2} }
+};
+
+/* ── HELPERS ── */
+const pct  = (n,d) => d > 0 ? (n/d*100).toFixed(2)+'%' : '0,00%';
+const fmt  = n => n.toLocaleString('pt-BR');
+const dl   = (c,p) => { if(p===0) return '—'; const d=(c-p)/p*100; return (d>=0?'↑ +':'↓ ')+d.toFixed(1)+'%'; };
+const dc   = (c,p) => c>p?'du':c<p?'dd':'dn';
+
+/* ── TURNO CARDS ── */
+function buildTurnos(canal){
+  const d = DATA[canal], p = d.mar, c = d.apr;
+  const el = document.getElementById(`${canal}-turnos`);
+  el.innerHTML = '';
+  [
+    {label:'Manhã',time:'06:00 – 14:30',pL:p.mL,cL:c.mL,pV:p.mV,cV:c.mV,color:'#00c896',pillCls:'tp-m',dotCls:'t-dot-m'},
+    {label:'Tarde',time:'14:31 – 23:00',pL:p.dL,cL:c.dL,pV:p.dV,cV:c.dV,color:'#6c5ce7',pillCls:'tp-t',dotCls:'t-dot-t'}
+  ].forEach(t => {
+    const maxL = Math.max(t.pL,t.cL,1);
+    const wP = Math.round(t.pL/maxL*100), wC = Math.round(t.cL/maxL*100);
+    const pC = parseFloat(pct(t.pV,t.pL)), cC = parseFloat(pct(t.cV,t.cL));
+    const div = document.createElement('div');
+    div.className = 'turno-card';
+    div.innerHTML = `
+      <div class="t-head">
+        <span class="tp ${t.pillCls}"><span class="t-tdot ${t.dotCls}"></span>${t.label}</span>
+        <span class="t-time">${t.time}</span>
+      </div>
+      <div class="t-mini-grid">
+        <div class="t-mini">
+          <div class="t-mini-lbl">Leads Abr</div>
+          <div class="t-mini-val">${fmt(t.cL)}</div>
+          <div class="t-mini-sub"><span class="delta ${dc(t.cL,t.pL)}" style="font-size:10px;padding:2px 6px;">${dl(t.cL,t.pL)}</span></div>
+        </div>
+        <div class="t-mini">
+          <div class="t-mini-lbl">Vendas Abr</div>
+          <div class="t-mini-val">${fmt(t.cV)}</div>
+          <div class="t-mini-sub"><span class="delta ${dc(t.cV,t.pV)}" style="font-size:10px;padding:2px 6px;">${dl(t.cV,t.pV)}</span></div>
+        </div>
+        <div class="t-mini">
+          <div class="t-mini-lbl">Conversão</div>
+          <div class="t-mini-val" style="font-size:16px;">${pct(t.cV,t.cL)}</div>
+          <div class="t-mini-sub" style="color:var(--text3);font-size:10px;font-family:var(--mono);">Mar: ${pct(t.pV,t.pL)}</div>
+        </div>
+      </div>
+      <div class="bar-lbl">Comparativo de leads</div>
+      <div class="bar-cmp">
+        <div class="bar-row">
+          <span class="bar-per">Março</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${wP}%;background:#b0c4d8;"></div></div>
+          <span class="bar-num">${fmt(t.pL)}</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-per">Abril</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${wC}%;background:${t.color};"></div></div>
+          <span class="bar-num">${fmt(t.cL)}</span>
+        </div>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+/* ── TABLE ── */
+function buildTable(canal){
+  const d = DATA[canal], p = d.mar, c = d.apr;
+  const rows = [
+    {label:'Total geral', gr:true,  pL:p.tL,cL:c.tL,pV:p.tV,cV:c.tV},
+    {label:'Manhã  06:00–14:30', gr:false, pL:p.mL,cL:c.mL,pV:p.mV,cV:c.mV},
+    {label:'Tarde  14:31–23:00', gr:false, pL:p.dL,cL:c.dL,pV:p.dV,cV:c.dV},
+  ];
+  let h = `<thead><tr><th>Turno</th><th>Leads Mar</th><th>Leads Abr</th><th>Var. Leads</th><th>Vendas Mar</th><th>Vendas Abr</th><th>Var. Vendas</th><th>Conv. Mar</th><th>Conv. Abr</th><th>Var. Conv.</th></tr></thead><tbody>`;
+  rows.forEach(r => {
+    const pC=parseFloat(pct(r.pV,r.pL)), cC=parseFloat(pct(r.cV,r.cL));
+    const dL=dl(r.cL,r.pL),dLc=dc(r.cL,r.pL);
+    const dV=dl(r.cV,r.pV),dVc=dc(r.cV,r.pV);
+    const dC=dl(cC,pC),dCc=dc(cC,pC);
+    h += `<tr class="${r.gr?'gr':'sr'}">
+      <td>${r.label}</td>
+      <td class="num">${fmt(r.pL)}</td><td class="num">${fmt(r.cL)}</td>
+      <td><span class="delta ${dLc}" style="font-size:11px;padding:2px 7px;">${dL}</span></td>
+      <td class="num">${fmt(r.pV)}</td><td class="num">${fmt(r.cV)}</td>
+      <td><span class="delta ${dVc}" style="font-size:11px;padding:2px 7px;">${dV}</span></td>
+      <td class="num">${pct(r.pV,r.pL)}</td><td class="num">${pct(r.cV,r.cL)}</td>
+      <td><span class="delta ${dCc}" style="font-size:11px;padding:2px 7px;">${dC}</span></td>
+    </tr>`;
+  });
+  h += '</tbody>';
+  document.getElementById(`${canal}-table`).innerHTML = h;
+}
+
+/* ── CANAL SWITCH ── */
+function switchCanal(key, el){
+  document.querySelectorAll('.canal-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.canal-btn').forEach(b => b.classList.remove('active','v1','v2','face','aband','form'));
+  el.classList.add('active', key);
+  document.getElementById('panel-'+key).classList.add('active');
+}
+
+/* ── DATE/TIME HELPERS ── */
+function fmtDate(val){
+  if(!val) return '—';
+  const [y,m,d] = val.split('-');
+  return `${d}/${m}/${y}`;
+}
+function fmtTime(val){ return val || '—'; }
+function fmtDateLabel(prefix){
+  const s = document.getElementById(prefix+'-start').value;
+  if(!s) return prefix === 'cur' ? 'Atual' : 'Anterior';
+  return new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+}
+
+function applyFilters(){
+  const cs=document.getElementById('cur-start').value, ce=document.getElementById('cur-end').value;
+  const ms=document.getElementById('cmp-start').value, me=document.getElementById('cmp-end').value;
+  const mhS=document.getElementById('manha-start').value, mhE=document.getElementById('manha-end').value;
+  const tdS=document.getElementById('tarde-start').value, tdE=document.getElementById('tarde-end').value;
+  document.getElementById('tb-manha').textContent=`☀ Manhã ${fmtTime(mhS)}–${fmtTime(mhE)}`;
+  document.getElementById('tb-tarde').textContent=`🌙 Tarde ${fmtTime(tdS)}–${fmtTime(tdE)}`;
+  document.querySelectorAll('.sec-meta').forEach(el=>el.textContent=`${fmtDate(ms)}–${fmtDate(me)} × ${fmtDate(cs)}–${fmtDate(ce)}`);
+  document.querySelectorAll('.tbl-sub').forEach(el=>el.textContent=`${fmtDate(ms)}–${fmtDate(me)} × ${fmtDate(cs)}–${fmtDate(ce)}`);
+  const btn=document.querySelector('.btn-primary');
+  btn.textContent='✓ Atualizado!'; btn.style.background='var(--accent)';
+  setTimeout(()=>{btn.textContent='Atualizar análise';btn.style.background='';},1800);
+}
+function resetFilters(){
+  document.getElementById('cur-start').value='2026-04-01'; document.getElementById('cur-end').value='2026-04-27';
+  document.getElementById('cmp-start').value='2026-03-01'; document.getElementById('cmp-end').value='2026-03-27';
+  document.getElementById('manha-start').value='06:00'; document.getElementById('manha-end').value='14:30';
+  document.getElementById('tarde-start').value='14:31'; document.getElementById('tarde-end').value='23:00';
+  applyFilters();
+}
+
+/* ── CSV/XLSX CORE PARSER ── */
+function timeToMin(s){ if(!s) return -1; const p=String(s).split(':'); return p.length<2?-1:parseInt(p[0])*60+parseInt(p[1]); }
+
+function getTurno(horaStr){
+  const mhS=document.getElementById('manha-start').value||'06:00';
+  const mhE=document.getElementById('manha-end').value||'14:30';
+  const tdS=document.getElementById('tarde-start').value||'14:31';
+  const tdE=document.getElementById('tarde-end').value||'23:00';
+  // horaStr can be "HH:MM" or full datetime "DD/MM/YYYY HH:MM:SS"
+  let h = String(horaStr||'').trim();
+  if(h.includes(' ')) h = h.split(' ')[1]; // extract time from datetime
+  if(h.includes('T')) h = h.split('T')[1]; // ISO format
+  h = h.substring(0,5); // take HH:MM
+  const m=timeToMin(h);
+  if(m<0) return 'outros';
+  if(m>=timeToMin(mhS) && m<=timeToMin(mhE)) return 'manha';
+  if(m>=timeToMin(tdS) && m<=timeToMin(tdE)) return 'tarde';
+  return 'outros';
+}
+
+function parseDateFromRow(val){
+  // Handles: "DD/MM/YYYY HH:MM:SS", "DD/MM/YYYY", "YYYY-MM-DD", Excel serial
+  if(!val) return null;
+  const s=String(val).trim();
+  const m1=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m1) return {month:parseInt(m1[2]),day:parseInt(m1[1]),hora:s.includes(' ')?s.split(' ')[1]:null};
+  const m2=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m2) return {month:parseInt(m2[2]),day:parseInt(m2[3]),hora:null};
+  if(!isNaN(val)){
+    const d=new Date(Math.round((val-25569)*86400*1000));
+    return {month:d.getUTCMonth()+1,day:d.getUTCDate(),hora:null};
+  }
+  return null;
+}
+
+function getPeriod(month, day){
+  const curStart=new Date(document.getElementById('cur-start').value+'T12:00:00');
+  const curEnd  =new Date(document.getElementById('cur-end').value+'T12:00:00');
+  const cmpStart=new Date(document.getElementById('cmp-start').value+'T12:00:00');
+  const cmpEnd  =new Date(document.getElementById('cmp-end').value+'T12:00:00');
+  if(month===curStart.getMonth()+1 && day>=curStart.getDate() && day<=curEnd.getDate()) return 'cur';
+  if(month===cmpStart.getMonth()+1 && day>=cmpStart.getDate() && day<=cmpEnd.getDate()) return 'cmp';
+  return null;
+}
+
+function findCol(headers, ...names){
+  return headers.find(h=>names.some(n=>h.replace(/[\ufeff\s]/g,'').toLowerCase()===n.toLowerCase())) ||
+         headers.find(h=>names.some(n=>h.toLowerCase().includes(n.toLowerCase()))) || null;
+}
+
+/* ── DELTA HELPERS ── */
+function deltaPos(c,p){ // higher = better (green up)
+  if(!p) return {label:'—',cls:'dn'};
+  const d=(c-p)/p*100;
+  return {label:(d>=0?'↑ +':'↓ ')+Math.abs(d).toFixed(1)+'%', cls:d>0?'du':'dd'};
+}
+function deltaNeg(c,p){ // higher = worse (red up)
+  if(!p) return {label:'—',cls:'dn'};
+  const d=(c-p)/p*100;
+  return {label:(d>=0?'↑ +':'↓ ')+Math.abs(d).toFixed(1)+'%', cls:d>0?'dd':'du'};
+}
+
+/* ── TURNO CARD BUILDER ── */
+function buildTurnoCards(containerId, turnosData, metricLabel, prevLabel, curLabel, color1, color2){
+  const el=document.getElementById(containerId);
+  el.innerHTML='';
+  const configs=[
+    {label:'Manhã',time:'06:00–14:30',key:'manha',color:color1||'#00c896',pillCls:'tp-m',dotCls:'t-dot-m'},
+    {label:'Tarde',time:'14:31–23:00',key:'tarde',color:color2||'#6c5ce7',pillCls:'tp-t',dotCls:'t-dot-t'}
+  ];
+  const maxVal=Math.max(...configs.map(t=>Math.max(turnosData.cur[t.key]||0,turnosData.cmp[t.key]||0)),1);
+
+  configs.forEach(t=>{
+    const cV=turnosData.cur[t.key]||0, pV=turnosData.cmp[t.key]||0;
+    const cT=turnosData.cur.total||1, pT=turnosData.cmp.total||1;
+    const wP=Math.round(pV/maxVal*100), wC=Math.round(cV/maxVal*100);
+    const cTaxa=(cV/cT*100).toFixed(1)+'%', pTaxa=(pV/pT*100).toFixed(1)+'%';
+    const d=deltaNeg(cV,pV);
+    const div=document.createElement('div');
+    div.className='turno-card';
+    div.innerHTML=`
+      <div class="t-head">
+        <span class="tp ${t.pillCls}"><span class="t-tdot ${t.dotCls}"></span>${t.label}</span>
+        <span class="t-time">${t.time}</span>
+      </div>
+      <div class="t-mini-grid">
+        <div class="t-mini">
+          <div class="t-mini-lbl">${metricLabel} ${curLabel.split(' ')[0]}</div>
+          <div class="t-mini-val">${fmt(cV)}</div>
+          <div class="t-mini-sub"><span class="delta ${d.cls}" style="font-size:10px;padding:2px 6px;">${d.label}</span></div>
+        </div>
+        <div class="t-mini">
+          <div class="t-mini-lbl">Taxa</div>
+          <div class="t-mini-val" style="font-size:16px;">${cTaxa}</div>
+          <div class="t-mini-sub" style="color:var(--text3);font-size:10px;">${prevLabel.split(' ')[0]}: ${pTaxa}</div>
+        </div>
+        <div class="t-mini">
+          <div class="t-mini-lbl">${prevLabel.split(' ')[0]}</div>
+          <div class="t-mini-val" style="font-size:16px;">${fmt(pV)}</div>
+          <div class="t-mini-sub" style="color:var(--text3);font-size:10px;">período anterior</div>
+        </div>
+      </div>
+      <div class="bar-lbl">Comparativo</div>
+      <div class="bar-cmp">
+        <div class="bar-row"><span class="bar-per">${prevLabel.split(' ')[0]}</span><div class="bar-track"><div class="bar-fill" style="width:${wP}%;background:#b0c4d8;"></div></div><span class="bar-num">${fmt(pV)}</span></div>
+        <div class="bar-row"><span class="bar-per">${curLabel.split(' ')[0]}</span><div class="bar-track"><div class="bar-fill" style="width:${wC}%;background:${t.color};"></div></div><span class="bar-num">${fmt(cV)}</span></div>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+/* ── PROCESS ABANDONADAS CSV ── */
+function processAbandFile(rows){
+  const headers=Object.keys(rows[0]||{});
+  const colData =findCol(headers,'DATA','data_abertura','data abertura','date');
+  const colHora =findCol(headers,'HORA','hora_abertura','hora abertura'); // may be null if merged with DATA
+  const colStatus=findCol(headers,'STATUS','finalizacao','finalização','resultado');
+
+  const stats={cur:{total:0,aband:0,contrato:0,manha:0,tarde:0},cmp:{total:0,aband:0,contrato:0,manha:0,tarde:0}};
+
+  rows.forEach(row=>{
+    const rawDate=colData?row[colData]:'';
+    const parsed=parseDateFromRow(rawDate);
+    if(!parsed) return;
+    const period=getPeriod(parsed.month,parsed.day);
+    if(!period) return;
+
+    stats[period].total++;
+    const status=String(colStatus?row[colStatus]:'').trim();
+    const hora=parsed.hora || (colHora?String(row[colHora]||''):'') || rawDate;
+    const turno=getTurno(hora);
+
+    const isContrato=status==='Contrato Gerado';
+    const isAband=['Sem Contato','Cliente Desistiu','-','Tratando'].includes(status);
+
+    if(isContrato) stats[period].contrato++;
+    if(isAband){
+      stats[period].aband++;
+      if(turno==='manha') stats[period].manha++;
+      else if(turno==='tarde') stats[period].tarde++;
+    }
+  });
+
+  const curLabel=fmtDateLabel('cur'), cmpLabel=fmtDateLabel('cmp');
+  const c=stats.cur, p=stats.cmp;
+  const taxaC=c.total>0?(c.aband/c.total*100):0;
+  const taxaP=p.total>0?(p.aband/p.total*100):0;
+
+  // KPIs
+  const dTotal=deltaNeg(c.aband,p.aband);
+  const dTaxa =deltaNeg(taxaC,taxaP);
+  const dRec  =deltaPos(c.contrato,p.contrato);
+
+  document.getElementById('ab-total-apr').textContent=fmt(c.aband);
+  document.getElementById('ab-total-mar').textContent=`${cmpLabel}: ${fmt(p.aband)} abandonados`;
+  document.getElementById('ab-delta-total').className=`delta ${dTotal.cls}`;
+  document.getElementById('ab-delta-total').textContent=dTotal.label;
+
+  document.getElementById('ab-taxa-apr').textContent=taxaC.toFixed(1)+'%';
+  document.getElementById('ab-taxa-mar').textContent=`${cmpLabel}: ${taxaP.toFixed(1)}%`;
+  document.getElementById('ab-taxa-delta').className=`delta ${dTaxa.cls}`;
+  document.getElementById('ab-taxa-delta').textContent=dTaxa.label;
+
+  document.getElementById('ab-rec-apr').textContent=fmt(c.contrato);
+  document.getElementById('ab-rec-mar').textContent=`${cmpLabel}: ${fmt(p.contrato)} contratos`;
+  document.getElementById('ab-rec-delta').className=`delta ${dRec.cls}`;
+  document.getElementById('ab-rec-delta').textContent=dRec.label;
+
+  const best=c.manha>=c.tarde?'Manhã':'Tarde';
+  const bestN=c.manha>=c.tarde?c.manha:c.tarde;
+  document.getElementById('ab-best').textContent=best;
+  document.getElementById('ab-best-sub').textContent=`${fmt(bestN)} abandonos neste turno`;
+
+  // Turno cards
+  buildTurnoCards('aband-turnos',{cur:{total:c.total,manha:c.manha,tarde:c.tarde},cmp:{total:p.total,manha:p.manha,tarde:p.tarde}},'Aband.',cmpLabel,curLabel,'#f59e0b','#e67e22');
+
+  // Table
+  const mhS=document.getElementById('manha-start').value||'06:00', mhE=document.getElementById('manha-end').value||'14:30';
+  const tdS=document.getElementById('tarde-start').value||'14:31', tdE=document.getElementById('tarde-end').value||'23:00';
+  const tRows=[
+    {label:'Total geral',gr:true, pA:p.aband,cA:c.aband,pTx:taxaP,cTx:taxaC,pR:p.contrato,cR:c.contrato},
+    {label:`Manhã ${mhS}–${mhE}`,gr:false,pA:p.manha,cA:c.manha,pTx:p.total>0?(p.manha/p.total*100):0,cTx:c.total>0?(c.manha/c.total*100):0,pR:0,cR:0},
+    {label:`Tarde ${tdS}–${tdE}`,gr:false,pA:p.tarde,cA:c.tarde,pTx:p.total>0?(p.tarde/p.total*100):0,cTx:c.total>0?(c.tarde/c.total*100):0,pR:0,cR:0},
+  ];
+  let h=`<table class="dt"><thead><tr><th>Turno</th><th>Aband. ${cmpLabel.split(' ')[0]}</th><th>Aband. ${curLabel.split(' ')[0]}</th><th>Var.</th><th>Taxa ${cmpLabel.split(' ')[0]}</th><th>Taxa ${curLabel.split(' ')[0]}</th><th>Var.Taxa</th><th>Contratos ${cmpLabel.split(' ')[0]}</th><th>Contratos ${curLabel.split(' ')[0]}</th><th>Var.</th></tr></thead><tbody>`;
+  tRows.forEach(r=>{
+    const dA=deltaNeg(r.cA,r.pA), dT=deltaNeg(r.cTx,r.pTx), dR=deltaPos(r.cR,r.pR);
+    h+=`<tr class="${r.gr?'gr':'sr'}"><td>${r.label}</td><td class="num">${fmt(r.pA)}</td><td class="num">${fmt(r.cA)}</td><td><span class="delta ${dA.cls}" style="font-size:11px;padding:2px 7px;">${dA.label}</span></td><td class="num">${r.pTx.toFixed(1)}%</td><td class="num">${r.cTx.toFixed(1)}%</td><td><span class="delta ${dT.cls}" style="font-size:11px;padding:2px 7px;">${dT.label}</span></td><td class="num">${r.gr?fmt(r.pR):'—'}</td><td class="num">${r.gr?fmt(r.cR):'—'}</td><td>${r.gr?`<span class="delta ${dR.cls}" style="font-size:11px;padding:2px 7px;">${dR.label}</span>`:'—'}</td></tr>`;
+  });
+  h+='</tbody></table>';
+  document.getElementById('aband-tbl-wrap').innerHTML=h;
+  document.getElementById('aband-tbl-sub').textContent=`${cmpLabel} × ${curLabel}`;
+
+  document.getElementById('aband-upload-prompt').style.display='none';
+  document.getElementById('aband-content').style.display='block';
+}
+
+/* ── PROCESS CONTRATAÇÕES CSV ── */
+function processFormFile(rows){
+  const headers=Object.keys(rows[0]||{});
+  const colData =findCol(headers,'DATA','data_abertura','data abertura','date');
+  const colHora =findCol(headers,'HORA','hora_abertura','hora abertura');
+  const colStatus=findCol(headers,'STATUS','finalizacao','finalização','resultado');
+
+  const stats={cur:{total:0,contrato:0,manha:0,tarde:0,mC:0,tC:0},cmp:{total:0,contrato:0,manha:0,tarde:0,mC:0,tC:0}};
+
+  rows.forEach(row=>{
+    const rawDate=colData?row[colData]:'';
+    const parsed=parseDateFromRow(rawDate);
+    if(!parsed) return;
+    const period=getPeriod(parsed.month,parsed.day);
+    if(!period) return;
+
+    stats[period].total++;
+    const status=String(colStatus?row[colStatus]:'').trim();
+    const hora=parsed.hora||(colHora?String(row[colHora]||''):'')||rawDate;
+    const turno=getTurno(hora);
+    const isContrato=status==='Contrato Gerado';
+
+    if(isContrato){
+      stats[period].contrato++;
+      if(turno==='manha') stats[period].mC++;
+      else if(turno==='tarde') stats[period].tC++;
+    }
+    if(turno==='manha') stats[period].manha++;
+    else if(turno==='tarde') stats[period].tarde++;
+  });
+
+  const curLabel=fmtDateLabel('cur'), cmpLabel=fmtDateLabel('cmp');
+  const c=stats.cur, p=stats.cmp;
+  const taxaC=c.total>0?(c.contrato/c.total*100):0;
+  const taxaP=p.total>0?(p.contrato/p.total*100):0;
+
+  const dTotal=deltaPos(c.total,p.total);
+  const dCont =deltaPos(c.contrato,p.contrato);
+  const dTaxa =deltaPos(taxaC,taxaP);
+
+  document.getElementById('fm-total-apr').textContent=fmt(c.total);
+  document.getElementById('fm-total-mar').textContent=`${cmpLabel}: ${fmt(p.total)} formulários`;
+  document.getElementById('fm-delta-total').className=`delta ${dTotal.cls}`;
+  document.getElementById('fm-delta-total').textContent=dTotal.label;
+
+  document.getElementById('fm-cont-apr').textContent=fmt(c.contrato);
+  document.getElementById('fm-cont-mar').textContent=`${cmpLabel}: ${fmt(p.contrato)} contratos`;
+  document.getElementById('fm-cont-delta').className=`delta ${dCont.cls}`;
+  document.getElementById('fm-cont-delta').textContent=dCont.label;
+
+  document.getElementById('fm-taxa-apr').textContent=taxaC.toFixed(1)+'%';
+  document.getElementById('fm-taxa-mar').textContent=`${cmpLabel}: ${taxaP.toFixed(1)}%`;
+  document.getElementById('fm-taxa-delta').className=`delta ${dTaxa.cls}`;
+  document.getElementById('fm-taxa-delta').textContent=dTaxa.label;
+
+  const best=c.mC>=c.tC?'Manhã':'Tarde';
+  const bestN=c.mC>=c.tC?c.mC:c.tC;
+  document.getElementById('fm-best').textContent=best;
+  document.getElementById('fm-best-sub').textContent=`${fmt(bestN)} contratos neste turno`;
+  document.getElementById('fm-best-delta').className='delta dn';
+  document.getElementById('fm-best-delta').textContent='— —';
+
+  // Turno cards (by contrato per turno)
+  buildTurnoCards('form-turnos',{cur:{total:c.total,manha:c.mC,tarde:c.tC},cmp:{total:p.total,manha:p.mC,tarde:p.tC}},'Contr.',cmpLabel,curLabel,'#00b894','#0984e3');
+
+  // Table
+  const mhS=document.getElementById('manha-start').value||'06:00', mhE=document.getElementById('manha-end').value||'14:30';
+  const tdS=document.getElementById('tarde-start').value||'14:31', tdE=document.getElementById('tarde-end').value||'23:00';
+  const taxaMC=c.manha>0?(c.mC/c.manha*100):0, taxaMP=p.manha>0?(p.mC/p.manha*100):0;
+  const taxaDC=c.tarde>0?(c.tC/c.tarde*100):0, taxaDP=p.tarde>0?(p.tC/p.tarde*100):0;
+  const tRows=[
+    {label:'Total geral',gr:true, pT:p.total,cT:c.total,pC:p.contrato,cC:c.contrato,pTx:taxaP,cTx:taxaC},
+    {label:`Manhã ${mhS}–${mhE}`,gr:false,pT:p.manha,cT:c.manha,pC:p.mC,cC:c.mC,pTx:taxaMP,cTx:taxaMC},
+    {label:`Tarde ${tdS}–${tdE}`,gr:false,pT:p.tarde,cT:c.tarde,pC:p.tC,cC:c.tC,pTx:taxaDP,cTx:taxaDC},
+  ];
+  let h=`<table class="dt"><thead><tr><th>Turno</th><th>Forms ${cmpLabel.split(' ')[0]}</th><th>Forms ${curLabel.split(' ')[0]}</th><th>Var.</th><th>Contratos ${cmpLabel.split(' ')[0]}</th><th>Contratos ${curLabel.split(' ')[0]}</th><th>Var.</th><th>Conv. ${cmpLabel.split(' ')[0]}</th><th>Conv. ${curLabel.split(' ')[0]}</th><th>Var.Conv.</th></tr></thead><tbody>`;
+  tRows.forEach(r=>{
+    const dT=deltaPos(r.cT,r.pT), dC=deltaPos(r.cC,r.pC), dX=deltaPos(r.cTx,r.pTx);
+    h+=`<tr class="${r.gr?'gr':'sr'}"><td>${r.label}</td><td class="num">${fmt(r.pT)}</td><td class="num">${fmt(r.cT)}</td><td><span class="delta ${dT.cls}" style="font-size:11px;padding:2px 7px;">${dT.label}</span></td><td class="num">${fmt(r.pC)}</td><td class="num">${fmt(r.cC)}</td><td><span class="delta ${dC.cls}" style="font-size:11px;padding:2px 7px;">${dC.label}</span></td><td class="num">${r.pTx.toFixed(1)}%</td><td class="num">${r.cTx.toFixed(1)}%</td><td><span class="delta ${dX.cls}" style="font-size:11px;padding:2px 7px;">${dX.label}</span></td></tr>`;
+  });
+  h+='</tbody></table>';
+  document.getElementById('form-tbl-wrap').innerHTML=h;
+  document.getElementById('form-tbl-sub').textContent=`${cmpLabel} × ${curLabel}`;
+
+  document.getElementById('form-upload-prompt').style.display='none';
+  document.getElementById('form-content').style.display='block';
+}
+
+/* ── FILE UPLOAD ── */
+function triggerUpload(id){ document.getElementById('fi-'+id).click(); }
+
+function readAndProcess(file, id){
+  const el=document.getElementById('uf-'+id);
+  const card=document.getElementById('uc-'+id);
+  const size=file.size>1024*1024?(file.size/1024/1024).toFixed(1)+' MB':(file.size/1024).toFixed(0)+' KB';
+  el.className='uc-file'; el.textContent=`${file.name} · ${size}`; card.classList.add('has-file');
+
+  if(id!=='aband' && id!=='form') return; // other cards just show filename
+
+  // Show loading
+  const loadId = id==='aband'?'ab-total-apr':'fm-total-apr';
+  const loadPrev= id==='aband'?'ab-total-mar':'fm-total-mar';
+  document.getElementById(loadId).textContent='⏳';
+  document.getElementById(loadPrev).textContent='Lendo arquivo...';
+
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const isCsv=file.name.toLowerCase().endsWith('.csv');
+      let rows;
+      if(isCsv){
+        // Parse CSV manually — handles BOM and different separators
+        const text=new TextDecoder('utf-8').decode(new Uint8Array(e.target.result));
+        const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+        const sep=lines[0].includes(';')?';':',';
+        const rawHeaders=lines[0].split(sep).map(h=>h.replace(/[\ufeff"]/g,'').trim());
+        rows=lines.slice(1).filter(l=>l.trim()).map(line=>{
+          const vals=line.split(sep).map(v=>v.replace(/^"|"$/g,'').trim());
+          const obj={};
+          rawHeaders.forEach((h,i)=>obj[h]=vals[i]||'');
+          return obj;
+        });
+      } else {
+        const data=new Uint8Array(e.target.result);
+        const wb=XLSX.read(data,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+        // Clean BOM from header keys
+        rows=rows.map(r=>{
+          const clean={};
+          Object.keys(r).forEach(k=>clean[k.replace(/[\ufeff]/g,'').trim()]=r[k]);
+          return clean;
+        });
+      }
+      if(!rows||rows.length===0) throw new Error('Arquivo vazio ou formato não reconhecido');
+      if(id==='aband') processAbandFile(rows);
+      else if(id==='form') processFormFile(rows);
+    } catch(err){
+      const errId=id==='aband'?'ab-total-apr':'fm-total-apr';
+      const errPrev=id==='aband'?'ab-total-mar':'fm-total-mar';
+      document.getElementById(errId).textContent='Erro';
+      document.getElementById(errPrev).textContent=err.message;
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function handleFile(id,input){
+  if(!input.files||!input.files[0]) return;
+  readAndProcess(input.files[0],id);
+}
+
+function removeFile(e,id){
+  e.stopPropagation();
+  const el=document.getElementById('uf-'+id);
+  const card=document.getElementById('uc-'+id);
+  const fi=document.getElementById('fi-'+id);
+  el.className='uc-file empty'; el.textContent='Clique ou arraste o arquivo aqui';
+  card.classList.remove('has-file'); fi.value='';
+  if(id==='aband'){
+    document.getElementById('aband-upload-prompt').style.display='block';
+    document.getElementById('aband-content').style.display='none';
+    ['ab-total-apr','ab-taxa-apr','ab-rec-apr','ab-best'].forEach(i=>document.getElementById(i).textContent='—');
+    document.getElementById('ab-total-mar').textContent='Carregue o arquivo CSV';
+  }
+  if(id==='form'){
+    document.getElementById('form-upload-prompt').style.display='block';
+    document.getElementById('form-content').style.display='none';
+    ['fm-total-apr','fm-cont-apr','fm-taxa-apr','fm-best'].forEach(i=>document.getElementById(i).textContent='—');
+    document.getElementById('fm-total-mar').textContent='Carregue o arquivo CSV';
+  }
+}
+
+function onDrag(e,card){e.preventDefault();card.classList.add('dragging');}
+function offDrag(card){card.classList.remove('dragging');}
+function onDrop(e,id,card){
+  e.preventDefault();card.classList.remove('dragging');
+  const files=e.dataTransfer.files;
+  if(!files||!files[0]) return;
+  readAndProcess(files[0],id);
+}
+
+/* ── INIT ── */
+['v1','v2','face'].forEach(c=>{buildTurnos(c);buildTable(c);});
+document.getElementById('hdate').textContent=new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+</script>
+</body>
+</html>
+
+/* ── DATE/TIME HELPERS ── */
+function fmtDate(val){
+  if(!val) return '—';
+  const [y,m,d] = val.split('-');
+  return `${d}/${m}/${y}`;
+}
+function fmtTime(val){ return val || '—'; }
+
+function applyFilters(){
+  const cs = document.getElementById('cur-start').value;
+  const ce = document.getElementById('cur-end').value;
+  const ms = document.getElementById('cmp-start').value;
+  const me = document.getElementById('cmp-end').value;
+  const mhS = document.getElementById('manha-start').value;
+  const mhE = document.getElementById('manha-end').value;
+  const tdS = document.getElementById('tarde-start').value;
+  const tdE = document.getElementById('tarde-end').value;
+
+  // Update turno bar pills
+  document.getElementById('tb-manha').textContent = `☀ Manhã ${fmtTime(mhS)}–${fmtTime(mhE)}`;
+  document.getElementById('tb-tarde').textContent = `🌙 Tarde ${fmtTime(tdS)}–${fmtTime(tdE)}`;
+
+  // Update sec-meta on all panels
+  document.querySelectorAll('.sec-meta').forEach(el => {
+    el.textContent = `${fmtDate(ms)}–${fmtDate(me)} × ${fmtDate(cs)}–${fmtDate(ce)}`;
+  });
+
+  // Update table sub headers
+  document.querySelectorAll('.tbl-sub').forEach(el => {
+    el.textContent = `${fmtDate(ms)}–${fmtDate(me)} × ${fmtDate(cs)}–${fmtDate(ce)}`;
+  });
+
+  // Flash visual feedback on button
+  const btn = document.querySelector('.btn-primary');
+  btn.textContent = '✓ Atualizado!';
+  btn.style.background = 'var(--accent)';
+  setTimeout(() => {
+    btn.textContent = 'Atualizar análise';
+    btn.style.background = '';
+  }, 1800);
+}
+
+function resetFilters(){
+  document.getElementById('cur-start').value = '2026-04-01';
+  document.getElementById('cur-end').value   = '2026-04-27';
+  document.getElementById('cmp-start').value = '2026-03-01';
+  document.getElementById('cmp-end').value   = '2026-03-27';
+  document.getElementById('manha-start').value = '06:00';
+  document.getElementById('manha-end').value   = '14:30';
+  document.getElementById('tarde-start').value = '14:31';
+  document.getElementById('tarde-end').value   = '23:00';
+  applyFilters();
+}
+
+/* ── ABAND REAL FILE READING (SheetJS) ── */
+
+function parseTimeToMinutes(str){
+  if(!str) return -1;
+  const parts = String(str).split(':');
+  if(parts.length < 2) return -1;
+  return parseInt(parts[0])*60 + parseInt(parts[1]);
+}
+
+function getTurnoFromTime(str, mhS, mhE, tdS, tdE){
+  const m = parseTimeToMinutes(str);
+  if(m < 0) return 'outros';
+  if(m >= parseTimeToMinutes(mhS) && m <= parseTimeToMinutes(mhE)) return 'manha';
+  if(m >= parseTimeToMinutes(tdS) && m <= parseTimeToMinutes(tdE)) return 'tarde';
+  return 'outros';
+}
+
+function parseExcelDate(val){
+  if(!val) return null;
+  const s = String(val).trim();
+  // DD/MM/YYYY
+  const m1 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m1) return { month: parseInt(m1[2]), day: parseInt(m1[1]) };
+  // YYYY-MM-DD
+  const m2 = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m2) return { month: parseInt(m2[2]), day: parseInt(m2[3]) };
+  // Excel serial number
+  if(!isNaN(val)){
+    const d = new Date(Math.round((val - 25569)*86400*1000));
+    return { month: d.getUTCMonth()+1, day: d.getUTCDate() };
+  }
+  return null;
+}
+
+function processAbandFile(data){
+  const mhS = document.getElementById('manha-start').value || '06:00';
+  const mhE = document.getElementById('manha-end').value   || '14:30';
+  const tdS = document.getElementById('tarde-start').value || '14:31';
+  const tdE = document.getElementById('tarde-end').value   || '23:00';
+
+  const curStart = new Date(document.getElementById('cur-start').value);
+  const curEnd   = new Date(document.getElementById('cur-end').value);
+  const cmpStart = new Date(document.getElementById('cmp-start').value);
+  const cmpEnd   = new Date(document.getElementById('cmp-end').value);
+  const curM = curStart.getMonth()+1, cmpM = cmpStart.getMonth()+1;
+  const curDEnd = curEnd.getDate(), cmpDEnd = cmpEnd.getDate();
+
+  // Find key columns (case-insensitive)
+  const headers = Object.keys(data[0] || {});
+  const findCol = (...names) => headers.find(h => names.some(n => h.toLowerCase().includes(n.toLowerCase()))) || null;
+
+  const colData  = findCol('data_abertura','data abertura','data','date');
+  const colHora  = findCol('hora_abertura','hora abertura','hora','time');
+  const colFin   = findCol('finalizacao','finalização','status','resultado');
+  const colAband = findCol('ABANDONO','abandono');
+  const colVenda = findCol('FECHADO','fechado','venda realizada');
+
+  const stats = {
+    cur: { total:0, aband:0, manha:0, tarde:0, vendas:0, mV:0, tV:0 },
+    cmp: { total:0, aband:0, manha:0, tarde:0, vendas:0, mV:0, tV:0 }
+  };
+
+  data.forEach(row => {
+    const dateInfo = parseExcelDate(colData ? row[colData] : null);
+    if(!dateInfo) return;
+
+    const { month, day } = dateInfo;
+    let period = null;
+    if(month === curM && day >= 1 && day <= curDEnd) period = 'cur';
+    else if(month === cmpM && day >= 1 && day <= cmpDEnd) period = 'cmp';
+    if(!period) return;
+
+    stats[period].total++;
+
+    const hora   = colHora  ? String(row[colHora]  || '').trim() : '';
+    const fin    = colFin   ? String(row[colFin]   || '').toLowerCase() : '';
+    const abandV = colAband ? String(row[colAband] || '').toUpperCase().trim() : '';
+    const vendaV = colVenda ? String(row[colVenda] || '').toUpperCase().trim() : '';
+
+    const isAband = fin.includes('inatividade') || abandV === 'SIM' || fin.includes('abandon');
+    const isVenda = fin.includes('venda') || vendaV === 'SIM' || fin.includes('fechado');
+
+    if(isVenda) stats[period].vendas++;
+
+    if(isAband){
+      stats[period].aband++;
+      const turno = getTurnoFromTime(hora, mhS, mhE, tdS, tdE);
+      if(turno === 'manha') stats[period].manha++;
+      else if(turno === 'tarde') stats[period].tarde++;
+    }
+  });
+
+  renderAbandPanel(stats);
+}
+
+function renderAbandPanel(s){
+  const c = s.cur, p = s.cmp;
+
+  const taxaC = c.total > 0 ? (c.aband/c.total*100) : 0;
+  const taxaP = p.total > 0 ? (p.aband/p.total*100) : 0;
+
+  // Labels from date inputs
+  const curLabel = fmtDateLabel('cur');
+  const cmpLabel = fmtDateLabel('cmp');
+
+  // KPI cards
+  const dTotal = deltaObj(c.aband, p.aband);
+  const dTaxa  = deltaObj(taxaC, taxaP);
+
+  document.getElementById('ab-total-apr').textContent  = fmt(c.aband);
+  document.getElementById('ab-total-mar').textContent  = `${cmpLabel}: ${fmt(p.aband)} abandonos`;
+  document.querySelector('#ab-total-apr').closest('.kpi-card').querySelector('.delta').className = `delta ${dTotal.cls}`;
+  document.querySelector('#ab-total-apr').closest('.kpi-card').querySelector('.delta').textContent = dTotal.label;
+
+  document.getElementById('ab-taxa-apr').textContent   = taxaC.toFixed(1)+'%';
+  document.getElementById('ab-taxa-mar').textContent   = `${cmpLabel}: ${taxaP.toFixed(1)}%`;
+  document.getElementById('ab-taxa-delta').className   = `delta ${dTaxa.cls}`;
+  document.getElementById('ab-taxa-delta').textContent = dTaxa.label;
+
+  // Recuperados = vendas fechadas após abandono (approximation: total vendas)
+  const dRec = deltaObj(c.vendas, p.vendas);
+  document.getElementById('ab-rec-apr').textContent  = fmt(c.vendas);
+  document.getElementById('ab-rec-mar').textContent  = `${cmpLabel}: ${fmt(p.vendas)} recuperados`;
+  document.getElementById('ab-rec-delta').className  = `delta ${dRec.cls}`;
+  document.getElementById('ab-rec-delta').textContent = dRec.label;
+
+  const bestTurno = c.manha >= c.tarde ? 'Manhã' : 'Tarde';
+  const bestVal   = c.manha >= c.tarde ? c.manha : c.tarde;
+  document.getElementById('ab-best').textContent    = bestTurno;
+  document.getElementById('ab-best-sub').textContent = `${fmt(bestVal)} abandonos neste turno`;
+
+  // Turno cards
+  buildAbandTurnosReal(c, p, curLabel, cmpLabel);
+
+  // Table
+  buildAbandTable(c, p, curLabel, cmpLabel);
+}
+
+function fmtDateLabel(prefix){
+  const s = document.getElementById(prefix+'-start').value;
+  const e = document.getElementById(prefix+'-end').value;
+  if(!s) return prefix === 'cur' ? 'Atual' : 'Anterior';
+  const d = new Date(s);
+  return d.toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
+}
+
+function deltaObj(c, p){
+  if(p === 0) return {label:'—', cls:'dn'};
+  const d = (c-p)/p*100;
+  // For abandonment: increase is BAD (down color), decrease is GOOD (up color)
+  return { label:(d>=0?'↑ +':'↓ ')+Math.abs(d).toFixed(1)+'%', cls: d>0?'dd':'du' };
+}
+
+function buildAbandTurnosReal(c, p, curLabel, cmpLabel){
+  const el = document.getElementById('aband-turnos');
+  el.innerHTML = '';
+  const maxA = Math.max(p.manha, p.tarde, c.manha, c.tarde, 1);
+
+  [
+    {label:'Manhã', time:'06:00–14:30', pA:p.manha, cA:c.manha, pT:p.total, cT:c.total, color:'#00c896', pillCls:'tp-m', dotCls:'t-dot-m'},
+    {label:'Tarde', time:'14:31–23:00', pA:p.tarde, cA:c.tarde, pT:p.total, cT:c.total, color:'#6c5ce7', pillCls:'tp-t', dotCls:'t-dot-t'}
+  ].forEach(t => {
+    const wP = Math.round(t.pA/maxA*100);
+    const wC = Math.round(t.cA/maxA*100);
+    const pTaxa = t.pT > 0 ? (t.pA/t.pT*100).toFixed(1)+'%' : '—';
+    const cTaxa = t.cT > 0 ? (t.cA/t.cT*100).toFixed(1)+'%' : '—';
+    const d = deltaObj(t.cA, t.pA);
+    const div = document.createElement('div');
+    div.className = 'turno-card';
+    div.innerHTML = `
+      <div class="t-head">
+        <span class="tp ${t.pillCls}"><span class="t-tdot ${t.dotCls}"></span>${t.label}</span>
+        <span class="t-time">${t.time}</span>
+      </div>
+      <div class="t-mini-grid">
+        <div class="t-mini">
+          <div class="t-mini-lbl">Abandonos ${curLabel.split(' ')[0]}</div>
+          <div class="t-mini-val">${fmt(t.cA)}</div>
+          <div class="t-mini-sub"><span class="delta ${d.cls}" style="font-size:10px;padding:2px 6px;">${d.label}</span></div>
+        </div>
+        <div class="t-mini">
+          <div class="t-mini-lbl">Taxa</div>
+          <div class="t-mini-val" style="font-size:16px;">${cTaxa}</div>
+          <div class="t-mini-sub" style="color:var(--text3);font-size:10px;font-family:var(--mono);">${cmpLabel.split(' ')[0]}: ${pTaxa}</div>
+        </div>
+        <div class="t-mini">
+          <div class="t-mini-lbl">Anterior</div>
+          <div class="t-mini-val" style="font-size:16px;">${fmt(t.pA)}</div>
+          <div class="t-mini-sub" style="color:var(--text3);font-size:10px;">${cmpLabel.split(' ')[0]}</div>
+        </div>
+      </div>
+      <div class="bar-lbl">Comparativo de abandonos</div>
+      <div class="bar-cmp">
+        <div class="bar-row"><span class="bar-per">${cmpLabel.split(' ')[0]}</span><div class="bar-track"><div class="bar-fill" style="width:${wP}%;background:#b0c4d8;"></div></div><span class="bar-num">${fmt(t.pA)}</span></div>
+        <div class="bar-row"><span class="bar-per">${curLabel.split(' ')[0]}</span><div class="bar-track"><div class="bar-fill" style="width:${wC}%;background:${t.color};"></div></div><span class="bar-num">${fmt(t.cA)}</span></div>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+function buildAbandTable(c, p, curLabel, cmpLabel){
+  const taxaC = c.total>0?(c.aband/c.total*100):0;
+  const taxaP = p.total>0?(p.aband/p.total*100):0;
+  const taxaMC = c.total>0?(c.manha/c.total*100):0;
+  const taxaMP = p.total>0?(p.manha/p.total*100):0;
+  const taxaDC = c.total>0?(c.tarde/c.total*100):0;
+  const taxaDP = p.total>0?(p.tarde/p.total*100):0;
+
+  const rows = [
+    {label:'Total geral', gr:true,  pA:p.aband, cA:c.aband, pTx:taxaP,  cTx:taxaC,  pR:p.vendas, cR:c.vendas},
+    {label:'Manhã 06:00–14:30', gr:false, pA:p.manha, cA:c.manha, pTx:taxaMP, cTx:taxaMC, pR:0, cR:0},
+    {label:'Tarde 14:31–23:00', gr:false, pA:p.tarde, cA:c.tarde, pTx:taxaDP, cTx:taxaDC, pR:0, cR:0},
+  ];
+
+  let h = `<thead><tr>
+    <th>Turno</th>
+    <th>Aband. ${cmpLabel.split(' ')[0]}</th><th>Aband. ${curLabel.split(' ')[0]}</th><th>Var.</th>
+    <th>Taxa ${cmpLabel.split(' ')[0]}</th><th>Taxa ${curLabel.split(' ')[0]}</th><th>Var. Taxa</th>
+    <th>Recup. ${cmpLabel.split(' ')[0]}</th><th>Recup. ${curLabel.split(' ')[0]}</th><th>Var. Rec.</th>
+  </tr></thead><tbody>`;
+
+  rows.forEach(r => {
+    const dA = deltaObj(r.cA, r.pA);
+    const dT = deltaObj(r.cTx, r.pTx);
+    const dR = r.pR > 0 ? deltaObj(r.cR, r.pR) : {label:'—',cls:'dn'};
+    h += `<tr class="${r.gr?'gr':'sr'}">
+      <td>${r.label}</td>
+      <td class="num">${fmt(r.pA)}</td><td class="num">${fmt(r.cA)}</td>
+      <td><span class="delta ${dA.cls}" style="font-size:11px;padding:2px 7px;">${dA.label}</span></td>
+      <td class="num">${r.pTx.toFixed(1)}%</td><td class="num">${r.cTx.toFixed(1)}%</td>
+      <td><span class="delta ${dT.cls}" style="font-size:11px;padding:2px 7px;">${dT.label}</span></td>
+      <td class="num">${r.gr ? fmt(r.pR) : '—'}</td><td class="num">${r.gr ? fmt(r.cR) : '—'}</td>
+      <td>${r.gr ? `<span class="delta ${dR.cls}" style="font-size:11px;padding:2px 7px;">${dR.label}</span>` : '—'}</td>
+    </tr>`;
+  });
+  h += '</tbody>';
+
+  const tbody = document.querySelector('#aband-content .dt');
+  if(tbody) tbody.outerHTML = `<table class="dt">${h}</table>`;
+  else {
+    const tbl = document.querySelector('#aband-content table');
+    if(tbl) tbl.innerHTML = h;
+  }
+}
+
+/* ── FILE UPLOAD ── */
+function triggerUpload(id){ document.getElementById('fi-'+id).click(); }
+
+function handleFile(id, input){
+  if(!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  const el   = document.getElementById('uf-'+id);
+  const card = document.getElementById('uc-'+id);
+  const size = file.size > 1024*1024 ? (file.size/1024/1024).toFixed(1)+' MB' : (file.size/1024).toFixed(0)+' KB';
+  el.className  = 'uc-file';
+  el.textContent = `${file.name} · ${size}`;
+  card.classList.add('has-file');
+
+  if(id === 'aband'){
+    // Show loading state
+    document.getElementById('aband-upload-prompt').style.display = 'none';
+    document.getElementById('aband-content').style.display = 'block';
+    document.getElementById('ab-total-apr').textContent = '...';
+    document.getElementById('ab-total-mar').textContent = 'Lendo arquivo...';
+
+    const reader = new FileReader();
+    reader.onload = function(e){
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb   = XLSX.read(data, {type:'array'});
+        const ws   = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
+        if(rows.length === 0) throw new Error('Arquivo vazio ou sem dados reconhecíveis');
+        processAbandFile(rows);
+      } catch(err){
+        document.getElementById('ab-total-apr').textContent = 'Erro';
+        document.getElementById('ab-total-mar').textContent = 'Verifique o formato do arquivo: ' + err.message;
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+}
+
+
+function removeFile(e, id){
+  e.stopPropagation();
+  const el   = document.getElementById('uf-'+id);
+  const card = document.getElementById('uc-'+id);
+  const fi   = document.getElementById('fi-'+id);
+  el.className   = 'uc-file empty';
+  el.textContent = 'Clique ou arraste o arquivo aqui';
+  card.classList.remove('has-file');
+  fi.value = '';
+  if(id === 'aband'){
+    document.getElementById('aband-upload-prompt').style.display = 'block';
+    document.getElementById('aband-content').style.display  = 'none';
+    ['ab-total-apr','ab-taxa-apr','ab-rec-apr','ab-best'].forEach(i => document.getElementById(i).textContent = '—');
+    document.getElementById('ab-total-mar').textContent = 'Carregue o arquivo para ver';
+    document.getElementById('ab-taxa-mar').textContent  = 'Março: —';
+    document.getElementById('ab-rec-mar').textContent   = 'Março: —';
+    document.getElementById('ab-best-sub').textContent  = 'Carregue o arquivo';
+  }
+}
+
+function onDrag(e, card){ e.preventDefault(); card.classList.add('dragging'); }
+function offDrag(card){ card.classList.remove('dragging'); }
+function onDrop(e, id, card){
+  e.preventDefault(); card.classList.remove('dragging');
+  const files = e.dataTransfer.files;
+  if(!files || !files[0]) return;
+  const fi = document.getElementById('fi-'+id);
+  const dt = new DataTransfer();
+  dt.items.add(files[0]);
+  fi.files = dt.files;
+  handleFile(id, fi);
+}
+
+/* ── INIT ── */
+['v1','v2','face'].forEach(c => { buildTurnos(c); buildTable(c); });
+document.getElementById('hdate').textContent = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+</script>
+</body>
+</html>
